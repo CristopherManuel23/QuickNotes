@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="QuickNotes.Views.NotesPage"
+    Title="QuickNotes">
+
+    <!-- Fondo degradado -->
+    <ContentPage.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="{StaticResource BgTop}" Offset="0"/>
+            <GradientStop Color="{StaticResource BgBottom}" Offset="1"/>
+        </LinearGradientBrush>
+    </ContentPage.Background>
+
+    <!-- Capa base + overlay -->
+    <Grid>
+
+        <!-- ===== CONTENIDO PRINCIPAL ===== -->
+        <Grid RowDefinitions="Auto,Auto,*" Padding="18">
+            <!-- Encabezado -->
+            <Label Grid.Row="0" Style="{StaticResource H1}" Text="Notas Guardadas" HorizontalOptions="Center" Margin="6,4,6,6"/>
+
+            <!-- Buscador -->
+            <SearchBar Grid.Row="1"
+                 Placeholder="Buscar notas..."
+                 Text="{Binding SearchText, Mode=TwoWay}" />
+
+            <!-- Lista -->
+            <CollectionView Grid.Row="2" ItemsSource="{Binding Notes}" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24" Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                        <Label Text="Sin notas todavía" Opacity="0.8"/>
+                        <Label Text="Toca el botón + para crear tu primera nota." Style="{StaticResource CardSubtitle}"/>
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <!-- Tarjeta -->
+                        <Border>
+
+                            <!-- Cuerpo de la tarjeta -->
+                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+
+                                <!-- Acento vertical si está fijada -->
+                                <BoxView Grid.RowSpan="2"
+                         WidthRequest="6"
+                         HorizontalOptions="Start"
+                         VerticalOptions="Fill"
+                         Margin="-8,-8,10,-8"
+                         Color="{StaticResource Primary}"
+                         IsVisible="False">
+                                    <BoxView.Triggers>
+                                        <DataTrigger TargetType="BoxView" Binding="{Binding IsPinned}" Value="True">
+                                            <Setter Property="IsVisible" Value="True"/>
+                                        </DataTrigger>
+                                    </BoxView.Triggers>
+                                </BoxView>
+
+                                <!-- Contenido principal -->
+                                <Grid Grid.Column="1" RowDefinitions="Auto,Auto">
+                                    <Grid>
+                                        <Label Text="{Binding Title}" Style="{StaticResource CardTitle}" />
+
+                                        <!-- Badge PIN -->
+                                        <Border HorizontalOptions="End"
+                            VerticalOptions="Start"
+                            Margin="0,-6,0,0"
+                            Padding="6,2"
+                            Background="{StaticResource Primary}"
+                            IsVisible="{Binding IsPinned}">
+                                            <Border.StrokeShape>
+                                                <RoundRectangle CornerRadius="10"/>
+                                            </Border.StrokeShape>
+                                            <Label Text="PIN" FontSize="12" TextColor="White"/>
+                                        </Border>
+                                    </Grid>
+
+                                    <Label Grid.Row="1"
+                         Style="{StaticResource CardSubtitle}"
+                         Text="{Binding Content}"/>
+                                </Grid>
+
+                                <!-- Botón eliminar -->
+                                <Button Grid.Column="2" Grid.Row="0"
+                        Style="{StaticResource ButtonDanger}"
+                        Text="Eliminar"
+                        Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteNoteCommand}"
+                        CommandParameter="{Binding .}"/>
+
+                                <!-- Tap para editar en toda la tarjeta -->
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer
+                      Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.EditNoteCommand}"
+                      CommandParameter="{Binding .}" />
+                                </Grid.GestureRecognizers>
+                            </Grid>
+
+                            <!-- Estilo reactivo de la tarjeta cuando está fijada -->
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsPinned}" Value="True">
+                                    <Setter Property="Background" Value="#313346"/>
+                                    <Setter Property="Stroke" Value="{StaticResource Primary}"/>
+                                    <Setter Property="StrokeThickness" Value="2"/>
+                                    <Setter Property="Shadow">
+                                        <Setter.Value>
+                                            <Shadow Brush="#000000" Opacity="0.55" Radius="18"/>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Border.Triggers>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <!-- Botón flotante -->
+            <Button Grid.RowSpan="3"
+              Text="+"
+              Style="{StaticResource Fab}"
+              HorizontalOptions="End"
+              VerticalOptions="End"
+              Margin="0,0,8,8"
+              Command="{Binding AddNoteCommand}"/>
+        </Grid>
+
+        <!-- ===== OVERLAY (MODAL) ===== -->
+        <Grid IsVisible="{Binding IsEditorOpen}">
+            <BoxView Color="#80000000"/>
+            <!-- backdrop -->
+
+            <Border Style="{StaticResource ModalBorder}"
+              VerticalOptions="Center" HorizontalOptions="Fill">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="{Binding EditorTitle}" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/>
+
+                    <Entry Placeholder="Título" Text="{Binding TitleInput}" />
+                    <Editor Placeholder="Contenido..." HeightRequest="160" Text="{Binding ContentInput}" />
+
+                    <HorizontalStackLayout Spacing="8" Margin="0,6,0,0">
+                        <CheckBox IsChecked="{Binding IsPinnedInput}" />
+                        <Label Text="Destacar (fijar)" VerticalTextAlignment="Center" Style="{StaticResource CardSubtitle}"/>
+                    </HorizontalStackLayout>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,8,0,0">
+                        <Button Text="Guardar" Command="{Binding SaveEditCommand}"/>
+                        <Button Grid.Column="1" Text="Cancelar" Style="{StaticResource ButtonGhost}" Command="{Binding CancelEditCommand}"/>
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+        </Grid>
+
+    </Grid>
+</ContentPage>
